@@ -9,8 +9,11 @@ password for every single command.
 ## Install
 
 ```bash
-sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/install.sh)"
+curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash
 ```
+
+That is the whole thing — one line, nothing to clone, it needs nothing else on
+the machine but `curl` and `tar`.
 
 Or from a clone:
 
@@ -22,7 +25,8 @@ sudo ./install.sh
 Remove it again:
 
 ```bash
-sudo ./install.sh --remove     # or: sudo buffy-sudo --uninstall
+curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash -s -- --remove
+# or: sudo buffy-sudo --uninstall
 ```
 
 ## Use
@@ -73,6 +77,7 @@ path would be a way to point it at a ticket file the caller controls.
 ## Files
 
 ```
+get.sh              the one-liner entry point (curl | sudo bash)
 buffy-sudo          the command you run
 lib/run             the root runner (the only passwordless command)
 install.sh          installer / remover

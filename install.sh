@@ -12,13 +12,19 @@ set -euo pipefail
 BIN_DIR=${BIN_DIR:-/usr/local/bin}
 HELPER_DIR=${HELPER_DIR:-/usr/local/lib/buffy-sudo}
 HELPER=$HELPER_DIR/run
-SUDOERS=/etc/sudoers.d/buffy-sudo
-TICKET_DIR=/run/buffy-sudo
+SUDOERS=${SUDOERS:-/etc/sudoers.d/buffy-sudo}
+TICKET_DIR=${TICKET_DIR:-/run/buffy-sudo}
+REPO_RAW=${REPO_RAW:-https://raw.githubusercontent.com/femboyss/buffy-sudo/main}
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # The account is needed for the local sudoers line; it is never printed.
 USER_NAME=${SUDO_USER:-$(id -un)}
 
 die() { printf 'install: %s\n' "$*" >&2; exit 1; }
+
+SCRATCH=
+tmp=
+cleanup() { [[ -n $tmp ]] && rm -f "$tmp"; [[ -n $SCRATCH ]] && rm -rf "$SCRATCH"; return 0; }
+trap cleanup EXIT
 
 (( EUID == 0 )) || die "run this with sudo: sudo bash $0"
 
@@ -30,7 +36,16 @@ if [[ ${1:-} == "--remove" || ${1:-} == "--uninstall" ]]; then
     exit 0
 fi
 
-[[ -f $SELF_DIR/buffy-sudo && -f $SELF_DIR/lib/run ]] || die "buffy-sudo and lib/run must sit next to this script"
+# Started from a pipe, a lone download or a one-liner: fetch the pieces first.
+if [[ ! -f $SELF_DIR/buffy-sudo || ! -f $SELF_DIR/lib/run ]]; then
+    command -v curl >/dev/null || die "curl is required to fetch buffy-sudo"
+    SCRATCH=$(mktemp -d) || die "cannot create a temporary directory"
+    for f in buffy-sudo lib/run; do
+        install -d "$SCRATCH/$(dirname "$f")"
+        curl -fsSL "$REPO_RAW/$f" -o "$SCRATCH/$f" || die "download failed: $REPO_RAW/$f"
+    done
+    SELF_DIR=$SCRATCH
+fi
 
 install -d -m 0755 "$BIN_DIR" "$HELPER_DIR" "$TICKET_DIR"
 install -m 0755 "$SELF_DIR/lib/run" "$HELPER"
@@ -38,7 +53,6 @@ install -m 0755 "$SELF_DIR/buffy-sudo" "$BIN_DIR/buffy-sudo"
 ln -sf buffy-sudo "$BIN_DIR/temp-sudo"
 
 tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
 printf '%s ALL=(root) NOPASSWD: %s\n' "$USER_NAME" "$HELPER" >"$tmp"
 visudo -cf "$tmp" >/dev/null || die "generated sudoers rule is invalid"
 install -m 0440 -o root -g root "$tmp" "$SUDOERS"
