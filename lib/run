@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# buffy-sudo runner - (c) 2026 34 & Buffy - GPL-3.0-or-later
+#
+# This is the ONLY thing the sudoers rule allows to run without a password.
+# It executes the command as root only while a ticket is open, so the sudoers
+# rule on its own grants nothing and cannot be used to get a lasting root shell.
+#
+# Ticket: /run/buffy-sudo/expiry (epoch seconds, root owned). /run is a tmpfs,
+# so a reboot removes it and every ticket with it.
+set -euo pipefail
+
+# Deliberately not overridable by environment: this script runs as root, so an
+# env switch would be a way to point it at a ticket file the caller controls.
+TICKET=/run/buffy-sudo/expiry
+PROG=buffy-sudo
+
+if (( $# == 0 )); then
+    echo "$PROG: nothing to run" >&2
+    exit 2
+fi
+
+if [[ ! -r $TICKET ]]; then
+    echo "$PROG: no ticket open (ask 34 to run: sudo buffy-sudo <minutes>)" >&2
+    exit 1
+fi
+
+expiry=$(<"$TICKET")
+now=$(date +%s)
+
+if [[ ! $expiry =~ ^[0-9]+$ ]] || (( now >= expiry )); then
+    echo "$PROG: ticket expired - root access is closed again" >&2
+    exit 1
+fi
+
+logger -t "$PROG" -- "root command: $*" 2>/dev/null || true
+exec "$@"

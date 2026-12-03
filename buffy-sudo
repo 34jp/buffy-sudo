@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# buffy-sudo - time limited passwordless sudo for an AI assistant
+# (c) 2026 34 & Buffy - GPL-3.0-or-later
+#
+#   sudo buffy-sudo 15     open a ticket for 15 minutes
+#   buffy-sudo status      is a ticket open, and how long is left?
+#   sudo buffy-sudo off    close the ticket right now
+#   sudo buffy-sudo --uninstall
+#
+# How it stays safe: the sudoers rule only allows the runner
+# /usr/local/lib/buffy-sudo/run, and that runner refuses to do anything once the
+# ticket in /run/buffy-sudo/expiry has expired. The rule alone is useless.
+set -euo pipefail
+
+HELPER_DIR=/usr/local/lib/buffy-sudo
+HELPER=$HELPER_DIR/run
+SUDOERS=/etc/sudoers.d/buffy-sudo
+TICKET_DIR=/run/buffy-sudo
+TICKET=${BUFFY_SUDO_TICKET:-$TICKET_DIR/expiry}
+DEFAULT_MINUTES=10
+SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+die() { printf 'buffy-sudo: %s\n' "$*" >&2; exit 1; }
+
+need_root() { (( EUID == 0 )) || die "run this with sudo: sudo $0 $*"; }
+
+install_parts() {
+    local user=${SUDO_USER:-$(id -un)} tmp
+    # From a source checkout install.sh (or this) copies the runner in. Installed
+    # under /usr/local/bin there is no lib/ next to us, so rely on install.sh.
+    if [[ -f $SELF_DIR/lib/run ]]; then
+        install -d -m 0755 "$HELPER_DIR"
+        install -m 0755 "$SELF_DIR/lib/run" "$HELPER"
+    fi
+    [[ -x $HELPER ]] || die "the root runner $HELPER is missing - reinstall buffy-sudo"
+    install -d -m 0755 "$TICKET_DIR"
+    tmp=$(mktemp)
+    printf '%s ALL=(root) NOPASSWD: %s\n' "$user" "$HELPER" >"$tmp"
+    visudo -cf "$tmp" >/dev/null || { rm -f "$tmp"; die "generated sudoers rule is invalid"; }
+    install -m 0440 -o root -g root "$tmp" "$SUDOERS"
+    rm -f "$tmp"
+}
+
+open_ticket() {
+    local minutes=$1 expiry
+    [[ $minutes =~ ^[0-9]+$ ]] && (( minutes > 0 )) || die "minutes must be a positive number"
+    (( minutes <= 120 )) || die "keep it short - 120 minutes is the maximum"
+    install_parts
+    expiry=$(( $(date +%s) + minutes * 60 ))
+    printf '%s\n' "$expiry" >"$TICKET"
+    chmod 0644 "$TICKET"
+    printf 'buffy-sudo: root access open for %s minute(s), until %s\n' \
+        "$minutes" "$(date -d "@$expiry" '+%H:%M:%S')"
+    printf '  Buffy can now run: sudo -n %s <command>\n' "$HELPER"
+}
+
+status() {
+    local expiry left
+    if [[ ! -r $TICKET ]]; then
+        echo "buffy-sudo: no ticket open"
+        return 0
+    fi
+    expiry=$(<"$TICKET")
+    if [[ ! $expiry =~ ^[0-9]+$ ]]; then
+        echo "buffy-sudo: ticket unreadable"
+        return 1
+    fi
+    left=$(( expiry - $(date +%s) ))
+    if (( left > 0 )); then
+        printf 'buffy-sudo: open, %s min %s s left (until %s)\n' \
+            "$(( left / 60 ))" "$(( left % 60 ))" "$(date -d "@$expiry" '+%H:%M:%S')"
+    else
+        echo "buffy-sudo: ticket expired - root access is closed"
+    fi
+}
+
+case ${1:-} in
+    ""|status)
+        status ;;
+    off|close)
+        need_root off
+        rm -f "$TICKET"
+        echo "buffy-sudo: ticket closed, root access is closed again" ;;
+    --uninstall|uninstall)
+        need_root --uninstall
+        rm -f "$TICKET" "$SUDOERS"
+        rm -rf "$HELPER_DIR"
+        rmdir "$TICKET_DIR" 2>/dev/null || true
+        echo "buffy-sudo: removed (sudoers rule, runner and ticket)" ;;
+    -h|--help|help)
+        sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    *)
+        [[ $1 =~ ^[0-9]+$ ]] || die "usage: sudo buffy-sudo <minutes>  (or: buffy-sudo status | sudo buffy-sudo off)"
+        need_root "$1"
+        open_ticket "$1" ;;
+esac
