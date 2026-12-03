@@ -15,6 +15,7 @@ HELPER=$HELPER_DIR/run
 SUDOERS=/etc/sudoers.d/buffy-sudo
 TICKET_DIR=/run/buffy-sudo
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# The account is needed for the local sudoers line; it is never printed.
 USER_NAME=${SUDO_USER:-$(id -un)}
 
 die() { printf 'install: %s\n' "$*" >&2; exit 1; }
@@ -45,6 +46,6 @@ install -m 0440 -o root -g root "$tmp" "$SUDOERS"
 echo "install: done"
 echo "  $BIN_DIR/buffy-sudo  (+ temp-sudo)"
 echo "  $HELPER"
-echo "  $SUDOERS  -> only $USER_NAME may run the runner without a password"
+echo "  $SUDOERS  -> passwordless for the runner only, never for sudo itself"
 echo
 echo "Now open a ticket when it is needed:  sudo buffy-sudo 15"
