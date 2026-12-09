@@ -14,7 +14,7 @@ HELPER_DIR=${HELPER_DIR:-/usr/local/lib/buffy-sudo}
 HELPER=$HELPER_DIR/run
 SUDOERS=${SUDOERS:-/etc/sudoers.d/buffy-sudo}
 TICKET_DIR=${TICKET_DIR:-/run/buffy-sudo}
-REPO_RAW=${REPO_RAW:-https://raw.githubusercontent.com/femboyss/buffy-sudo/main}
+REPO_RAW=${REPO_RAW:-https://raw.githubusercontent.com/34jp/buffy-sudo/main}
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # The account is needed for the local sudoers line; it is never printed.
 USER_NAME=${SUDO_USER:-$(id -un)}

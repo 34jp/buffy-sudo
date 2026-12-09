@@ -9,7 +9,7 @@ password for every single command.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/34jp/buffy-sudo/main/get.sh | sudo bash
 ```
 
 That is the whole thing — one line, nothing to clone, it needs nothing else on
@@ -18,14 +18,14 @@ the machine but `curl` and `tar`.
 Or from a clone:
 
 ```bash
-git clone https://github.com/femboyss/buffy-sudo.git && cd buffy-sudo
+git clone https://github.com/34jp/buffy-sudo.git && cd buffy-sudo
 sudo ./install.sh
 ```
 
 Remove it again:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash -s -- --remove
+curl -fsSL https://raw.githubusercontent.com/34jp/buffy-sudo/main/get.sh | sudo bash -s -- --remove
 # or: sudo buffy-sudo --uninstall
 ```
 

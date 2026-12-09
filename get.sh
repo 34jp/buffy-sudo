@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # buffy-sudo one-liner installer - (c) 2026 34 & Buffy - GPL-3.0-or-later
 #
-#   curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash
-#   curl -fsSL https://raw.githubusercontent.com/femboyss/buffy-sudo/main/get.sh | sudo bash -s -- --remove
+#   curl -fsSL https://raw.githubusercontent.com/34jp/buffy-sudo/main/get.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/34jp/buffy-sudo/main/get.sh | sudo bash -s -- --remove
 #
 # Downloads the repository archive, then hands over to install.sh.
 set -euo pipefail
 
-REPO=${REPO:-femboyss/buffy-sudo}
+REPO=${REPO:-34jp/buffy-sudo}
 REF=${REF:-main}
 
 die() { printf 'get.sh: %s\n' "$*" >&2; exit 1; }
